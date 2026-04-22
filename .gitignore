@@ -1,0 +1,17 @@
+# 忽略虚拟环境
+.venv/
+
+# 忽略.env配置文件（django-environ）
+.env
+
+# 忽略第三方模块文件夹
+node_modules/
+
+# 忽略Vue的生产构建文件
+dist/
+dist-ssr/
+.nuxt/
+
+# 忽略IDE和编辑器的配置文件
+.idea/
+.vscode/
