@@ -4,6 +4,7 @@ from app.db.sqlite_manager import SQLiteManager
 class ProjectRepository:
     def __init__(self, db: SQLiteManager):
         self.db = db
+
     def upsert(self, name: str, root_path: str) -> int:
         now = datetime.utcnow().isoformat()
         with self.db.connect() as conn:

@@ -33,6 +33,7 @@ from app.ui.dialogs.help_dialog import HelpDialog
 
 from app.utils.command_utils import split_custom_args
 from app.utils.platform_utils import arch_label, current_platform
+from app.utils import auto_detect_resource_dirs
 
 
 class MainWindow(QMainWindow):
@@ -315,6 +316,8 @@ class MainWindow(QMainWindow):
         # 模板
         self.template_combo.currentIndexChanged.connect(self._apply_template)
         layout.addRow('模板', self.template_combo)
+
+        self.engine_combo.currentTextChanged.connect(self._sync_engine_logic)
 
         # 选项复选框 - 两列三行布局
         options_widget = QWidget()
@@ -654,6 +657,16 @@ class MainWindow(QMainWindow):
         self.entry_file_combo.addItems(info['entry_candidates'])
         if info['entry_candidates']:
             self.entry_file_combo.setCurrentText(info['entry_candidates'][0])
+
+        # 自动识别资源文件夹
+        resources = auto_detect_resource_dirs(path)
+        if resources:
+            # 每个 target 换行显示
+            self.result_log.info(
+                "自动检测到资源文件夹:\n" +
+                ', \n'.join(r.target for r in resources)
+            )
+            self.current_config.data_files = resources
 
         # 刷新解释器列表
         self._refresh_interpreters()
@@ -1052,9 +1065,19 @@ class MainWindow(QMainWindow):
             self.result_log.append_line('已请求取消任务...')
 
     def _on_stage(self, text: str, value: int):
-        """阶段更新"""
+        """
+        更新进度条阶段。
+        当 value 在 20~90 之间时使用跑马灯（忙碌）模式，
+        其他阶段显示具体百分比。
+        """
         self.progress_label.setText(text)
-        self.progress.setValue(value)
+
+        # 设置跑马灯模式
+        if 20 <= value <= 90:
+            self.progress.setRange(0, 0)  # 无限滚动
+        else:
+            self.progress.setRange(0, 100)
+            self.progress.setValue(value)
 
     def _on_finished(self, success: bool, data: dict):
         """打包完成"""
@@ -1087,6 +1110,21 @@ class MainWindow(QMainWindow):
         self.result_log.error(msg)
         QMessageBox.warning(self, '打包失败', msg)
 
+    def _sync_engine_logic(self):
+        engine = self.engine_combo.currentText().lower()
+        is_nuitka = (engine == 'nuitka')
+
+        # PyInstaller 不支持 Nuitka 的 Standalone 概念 (它有 onefile)
+        self.standalone_check.setEnabled(is_nuitka)
+
+        # 互斥逻辑：如果不是 Nuitka，强行取消勾选
+        if not is_nuitka:
+            self.standalone_check.setChecked(False)
+
+        # 如果有 LTO 控件也同样处理
+        if hasattr(self, 'lto_check'):
+            self.lto_check.setEnabled(is_nuitka)
+            if not is_nuitka: self.lto_check.setChecked(False)
 
 def run():
     """运行应用程序"""

@@ -8,12 +8,14 @@ from app.core.error_analyzer import ErrorAnalyzer
 from app.core.sign_service import SignService
 from app.core.validation_service import ValidationService
 from app.models.build_config import BuildConfig
-from app.utils.path_utils import ensure_dir
+from app.utils import ensure_dir
+
 
 class BuildWorker(QObject):
     log = Signal(str)
     stage = Signal(str, int)
     finished = Signal(bool, dict)
+
     def __init__(self, config: BuildConfig):
         super().__init__()
         self.config = config
@@ -30,7 +32,9 @@ class BuildWorker(QObject):
         started_at = time.time()
         try:
             self.stage.emit('Environment check', 10)
-            errors = self.validation.validate(self.config, allow_cross_platform_save=False) + self.sign_service.validate_environment(self.config)
+            errors = self.validation.validate(self.config,
+                                              allow_cross_platform_save=False) + self.sign_service.validate_environment(
+                self.config)
             if errors:
                 self.finished.emit(False, {'errors': errors, 'log': '\n'.join(errors)})
                 return
@@ -46,7 +50,8 @@ class BuildWorker(QObject):
             self.log.emit('[INFO] Executing: ' + ' '.join(cmd))
             ensure_dir(self.config.output_dir)
             self.stage.emit('Building', 55)
-            self._process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=self.config.project_root or None)
+            self._process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                             cwd=self.config.project_root or None)
             full_log = []
             assert self._process.stdout is not None
             for line in self._process.stdout:
@@ -66,7 +71,9 @@ class BuildWorker(QObject):
             artifact = self._guess_artifact_path()
             artifact_size = os.path.getsize(artifact) if artifact and os.path.exists(artifact) else 0
             self.stage.emit('Done', 100)
-            self.finished.emit(True, {'artifact_path': artifact, 'artifact_size': artifact_size, 'seconds': round(time.time() - started_at, 2), 'log': logs, 'command': ' '.join(cmd)})
+            self.finished.emit(True, {'artifact_path': artifact, 'artifact_size': artifact_size,
+                                      'seconds': round(time.time() - started_at, 2), 'log': logs,
+                                      'command': ' '.join(cmd)})
         except Exception as exc:
             self.finished.emit(False, {'errors': [str(exc)], 'log': str(exc)})
 
