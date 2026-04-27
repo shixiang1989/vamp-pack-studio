@@ -582,6 +582,19 @@ class MainWindow(QMainWindow):
 
     def _set_defaults(self):
         """设置默认值"""
+        # 默认选择 PyInstaller 引擎
+        self.engine_combo.setCurrentText('pyinstaller')
+
+        # 确保 PyInstaller 时，Nuitka相关选项是可选的
+        self.standalone_check.setEnabled(True)  # 启用Nuitka独立打包
+        self.lto_check.setEnabled(True)  # 启用LTO优化
+
+        # 如果选择的是 PyInstaller，禁用LTO和Standalone
+        if self.engine_combo.currentText() == 'pyinstaller':
+            self.standalone_check.setEnabled(False)
+            self.lto_check.setEnabled(False)
+
+        # 其他默认设置
         self.target_combo.setCurrentText(current_platform())
         self.arch_combo.setCurrentText(
             arch_label() if arch_label() in ['x86_64', 'arm64'] else 'default'
@@ -625,6 +638,9 @@ class MainWindow(QMainWindow):
             else:
                 # 如果lto_check不存在，记录日志但不报错
                 print(f"警告: lto_check控件不存在，跳过LTO设置 (lto={cfg.lto})")
+
+            # 检查是否是PyInstaller，如果是，禁用Nuitka独立打包和LTO优化选项
+            self._sync_engine_logic()  # 确保根据当前选择的引擎禁用相关选项
 
     def _sync_platform_hint(self):
         """同步平台提示"""
@@ -1075,9 +1091,22 @@ class MainWindow(QMainWindow):
         # 设置跑马灯模式
         if 20 <= value <= 90:
             self.progress.setRange(0, 0)  # 无限滚动
+            self.update_progress_bar_pixel(value)
         else:
             self.progress.setRange(0, 100)
             self.progress.setValue(value)
+
+    def update_progress_bar_pixel(self, value):
+        """像素化进度条效果，最终颜色为绿色"""
+        green_value = int(value * 2.55)  # 计算绿色的色值
+        self.progress.setStyleSheet(f"""
+            QProgressBar::chunk {{
+                background-color: rgba(0, {green_value}, 0, 0.8);  # 像素块逐渐变绿
+                width: 10px;  # 模拟像素块
+                border-radius: 1px;
+                margin: 0px 1px;
+            }}
+        """)
 
     def _on_finished(self, success: bool, data: dict):
         """打包完成"""

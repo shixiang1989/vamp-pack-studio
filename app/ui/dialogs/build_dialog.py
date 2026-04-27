@@ -15,12 +15,12 @@ class BuildOptionsDialog(BaseConfigDialog):
 
     def _setup_ui(self):
         layout = QVBoxLayout(self)
-        layout.setSpacing(12)
-        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(10)
+        layout.setContentsMargins(10, 15, 10, 10)
 
         # ========== 第一行：程序图标 ==========
         icon_row = QHBoxLayout()
-        icon_row.setSpacing(8)
+        icon_row.setSpacing(10)
 
         icon_label = QLabel('程序图标')
         icon_label.setStyleSheet("color: #ede7f6; font-weight: bold; font-size: 13px; min-width: 70px;")
