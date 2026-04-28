@@ -28,7 +28,8 @@ class EnvService:
             found.append(self._probe_python(resolved, project_root))
         return found
 
-    def _probe_python(self, path: str, project_root: str) -> dict:
+    @staticmethod
+    def _probe_python(path: str, project_root: str) -> dict:
         version, env_type, recommended = 'Unknown', 'system', False
         try:
             out = subprocess.run([path, '--version'], capture_output=True, text=True, timeout=5)
@@ -46,14 +47,17 @@ class EnvService:
             recommended = True
         return {'path': path, 'version': version, 'type': env_type, 'recommended': recommended}
 
-    def module_installed(self, python_path: str, module_name: str) -> bool:
+    @staticmethod
+    def module_installed(python_path: str, module_name: str) -> bool:
         return subprocess.run([python_path, '-c', f'import {module_name}'], capture_output=True, text=True).returncode == 0
 
-    def install_module(self, python_path: str, package_name: str) -> tuple[bool, str]:
+    @staticmethod
+    def install_module(python_path: str, package_name: str) -> tuple[bool, str]:
         result = subprocess.run([python_path, '-m', 'pip', 'install', package_name], capture_output=True, text=True)
         return result.returncode == 0, result.stdout + result.stderr
 
-    def compiler_check(self, compiler: str, target_platform: str) -> tuple[bool, str]:
+    @staticmethod
+    def compiler_check(compiler: str, target_platform: str) -> tuple[bool, str]:
         if target_platform == 'macos':
             return (True, 'clang found') if shutil.which('clang') else (False, 'clang not found. Install Xcode Command Line Tools.')
         if target_platform == 'windows':
@@ -66,7 +70,8 @@ class EnvService:
             return False, f'{compiler or "compiler"} not found.'
         return (True, 'compiler found') if (shutil.which('gcc') or shutil.which('clang')) else (False, 'No C compiler found. Install build-essential or clang.')
 
-    def install_requirements(self, python_path: str, project_root: str) -> tuple[bool, str]:
+    @staticmethod
+    def install_requirements(python_path: str, project_root: str) -> tuple[bool, str]:
         req = os.path.join(project_root, 'requirements.txt')
         if os.path.exists(req):
             result = subprocess.run([python_path, '-m', 'pip', 'install', '-r', req], capture_output=True, text=True)
@@ -83,3 +88,49 @@ class EnvService:
             ('Nuitka', 'ok' if self.module_installed(python_path, 'nuitka') else 'missing', 'Required for Nuitka engine'),
             ('Compiler', 'ok' if okc else 'warning', msgc),
         ]
+
+    def validate_nuitka_compiler_environment(
+            self,
+            python_path: str,
+            target_platform: str,
+            compiler: str | None = None,
+    ) -> tuple[bool, str]:
+        """
+        检查 Nuitka 所需编译器环境。
+        规则：
+        - Windows / macOS 下，至少存在一种可用编译器：
+          MSVC / GCC / LLVM(Clang)
+        """
+        rows = self.environment_report(
+            python_path,
+            target_platform,
+            compiler
+        )
+
+        compiler_names = {'MSVC', 'GCC', 'LLVM', 'Clang'}
+        available = []
+        details = []
+
+        for name, state, detail in rows:
+            details.append(f'{name}: {state}\n  {detail}')
+
+            state_text = str(state).strip().lower()
+            if name in compiler_names and (
+                    state is True
+                    or state_text in ('ok', '已安装', '可用', 'true', '1', 'yes')
+            ):
+                available.append(name)
+
+        if available:
+            return True, f'已检测到可用编译器：{"、".join(available)}'
+
+        return False, (
+                '当前选择了 Nuitka，但未检测到可用编译器。\n\n'
+                '请至少安装以下一种：\n'
+                '- MSVC\n'
+                '- GCC\n'
+                '- LLVM/Clang\n\n'
+                '可在“运行环境检查”弹窗中安装。\n\n'
+                '当前环境明细：\n'
+                + '\n\n'.join(details)
+        )

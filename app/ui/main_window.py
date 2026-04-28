@@ -600,6 +600,7 @@ class MainWindow(QMainWindow):
             arch_label() if arch_label() in ['x86_64', 'arm64'] else 'default'
         )
         self._sync_platform_hint()
+        self._sync_engine_logic()
 
     def _apply_saved_settings(self):
         """应用保存的设置"""
@@ -765,7 +766,7 @@ class MainWindow(QMainWindow):
         # 从当前配置对象获取弹窗中的设置
         cfg.icon_path = self.current_config.icon_path
         cfg.compiler = self.current_config.compiler
-        cfg.lto = self.current_config.lto  # 确保包含lto
+        cfg.lto = self.lto_check.isChecked()  # 确保包含lto
         cfg.plugins = self.current_config.plugins
         cfg.hidden_imports = self.current_config.hidden_imports
         cfg.exclude_modules = self.current_config.exclude_modules
@@ -1043,6 +1044,11 @@ class MainWindow(QMainWindow):
             self._show_build_failure(errors, '')
             return
 
+        # 新增：当选择 Nuitka 时，开始打包前再做一次阻断型校验
+        if cfg.engine.lower() == 'nuitka':
+            if not self._check_nuitka_environment_before_build(cfg):
+                return
+
         # 清空日志和结果
         self.result_log.clear()
         self.result_status.setText('正在运行')
@@ -1114,18 +1120,34 @@ class MainWindow(QMainWindow):
         self.cancel_btn.setEnabled(False)
 
         if success:
-            artifact = data.get('artifact_path', '')
-            self.result_status.setText('成功')
-            self.result_artifact.setText(artifact or '-')
-            self.result_size.setText(f"{round(data.get('artifact_size', 0) / (1024 * 1024), 2)} MB")
-            self.result_time.setText(f"{data.get('seconds', 0)} s")
-            self.result_command.setPlainText(data.get('command', ''))
-            self.result_log.success('打包完成')
+            artifact = data.get('artifact_path', '')  # 获取最终打包输出路径
+            if artifact:
+                # 确保路径指向实际生成的可执行文件或文件夹
+                output_folder = os.path.dirname(artifact)
+                self.result_status.setText('成功')
+                self.result_artifact.setText(output_folder)  # 显示正确的文件夹路径
+                self.result_size.setText(
+                    f"{round(self._get_directory_size(output_folder) / (1024 * 1024), 2)} MB")  # 显示实际文件夹大小
+                self.result_time.setText(f"{data.get('seconds', 0)} s")
+                self.result_command.setPlainText(data.get('command', ''))
+                self.result_log.success('打包完成')
+            else:
+                self.result_log.error("无法获取有效的输出路径")
         else:
             self._show_build_failure(
                 data.get('errors', ['Unknown failure']),
                 data.get('log', '')
             )
+
+    @staticmethod
+    def _get_directory_size(directory: str) -> int:
+        """计算文件夹的总大小"""
+        total_size = 0
+        for dirpath, dirnames, filenames in os.walk(directory):
+            for f in filenames:
+                fp = os.path.join(dirpath, f)
+                total_size += os.path.getsize(fp)
+        return total_size
 
     def _show_build_failure(self, errors, log):
         """显示打包失败"""
@@ -1143,17 +1165,68 @@ class MainWindow(QMainWindow):
         engine = self.engine_combo.currentText().lower()
         is_nuitka = (engine == 'nuitka')
 
-        # PyInstaller 不支持 Nuitka 的 Standalone 概念 (它有 onefile)
+        # Nuitka 独占选项
         self.standalone_check.setEnabled(is_nuitka)
-
-        # 互斥逻辑：如果不是 Nuitka，强行取消勾选
         if not is_nuitka:
             self.standalone_check.setChecked(False)
 
-        # 如果有 LTO 控件也同样处理
         if hasattr(self, 'lto_check'):
             self.lto_check.setEnabled(is_nuitka)
-            if not is_nuitka: self.lto_check.setChecked(False)
+            if not is_nuitka:
+                self.lto_check.setChecked(False)
+
+        # 切换到 Nuitka 时立即校验
+        if is_nuitka:
+            self._check_nuitka_environment_on_switch()
+
+    def _check_nuitka_environment_on_switch(self):
+        """用户切换到 Nuitka 时，做一次提示型校验"""
+        if not getattr(self, 'env_service', None):
+            return
+
+        cfg = self._collect_config()
+        if not cfg:
+            return
+
+        ok, message = self.env_service.validate_nuitka_compiler_environment(
+            cfg.python_path,
+            cfg.target_platform,
+            getattr(cfg, 'compiler', None),
+        )
+
+        if not ok:
+            QMessageBox.warning(
+                self,
+                'Nuitka 环境检查',
+                message
+            )
+
+    def _check_nuitka_environment_before_build(self, cfg) -> bool:
+        """开始打包前做一次阻断型校验，失败则不允许继续"""
+        if not getattr(self, 'env_service', None):
+            QMessageBox.warning(
+                self,
+                '运行环境检查',
+                '环境服务未初始化，无法检查 Nuitka 编译器环境。'
+            )
+            return False
+
+        ok, message = self.env_service.validate_nuitka_compiler_environment(
+            cfg.python_path,
+            cfg.target_platform,
+            getattr(cfg, 'compiler', None),
+        )
+
+        if not ok:
+            QMessageBox.warning(
+                self,
+                '运行环境检查',
+                message
+            )
+            return False
+
+        return True
+
 
 def run():
     """运行应用程序"""
