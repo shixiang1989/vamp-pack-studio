@@ -46,13 +46,13 @@ class SettingsDialog(BaseConfigDialog):
 
         # 按钮
         buttons = QDialogButtonBox(
-            QDialogButtonBox.Ok |
-            QDialogButtonBox.Apply |
-            QDialogButtonBox.Cancel
+            QDialogButtonBox.StandardButton.Ok |
+            QDialogButtonBox.StandardButton.Apply |
+            QDialogButtonBox.StandardButton.Cancel
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
-        buttons.button(QDialogButtonBox.Apply).clicked.connect(self.apply_changes)
+        buttons.button(QDialogButtonBox.StandardButton.Apply).clicked.connect(self.apply_changes)
         layout.addWidget(buttons)
 
     def _choose_output_dir(self):

@@ -15,8 +15,8 @@ class BaseConfigDialog(QDialog):
         # 使窗口可最小化、可调整大小、可独立存在
         self.setWindowFlags(
             self.windowFlags() |
-            Qt.WindowMinMaxButtonsHint |
-            Qt.Window
+            Qt.WindowType.WindowMinMaxButtonsHint |
+            Qt.WindowType.Window
         )
 
         self.config = None

@@ -3,7 +3,7 @@ class LogPanel(QPlainTextEdit):
     def __init__(self):
         super().__init__()
         self.setReadOnly(True)
-        self.setLineWrapMode(QPlainTextEdit.NoWrap)
+        self.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
     def append_line(self, text: str) -> None:
         self.appendPlainText(text)
     def info(self, text: str) -> None:

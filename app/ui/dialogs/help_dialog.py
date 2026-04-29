@@ -38,11 +38,6 @@ class HelpDialog(BaseConfigDialog):
 • 跨平台打包时，注意目标平台与当前系统的兼容性。
 • 签名和公证功能需要相应的证书和开发者账号。
 
-快捷键：
-• Ctrl+S: 保存配置方案
-• Ctrl+E: 导出打包命令
-• F5: 刷新环境状态
-
 常见问题：
 1. 打包失败：检查Python环境、依赖包和编译器。
 2. 文件过大：尝试使用单文件模式，排除不必要的模块。
@@ -53,7 +48,7 @@ class HelpDialog(BaseConfigDialog):
         layout.addWidget(help_text, 1)
 
         # 按钮
-        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 

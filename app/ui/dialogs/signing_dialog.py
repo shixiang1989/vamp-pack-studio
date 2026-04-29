@@ -48,7 +48,7 @@ class SigningConfigDialog(BaseConfigDialog):
 
         # 证书密码
         self.cert_pass_edit = QLineEdit()
-        self.cert_pass_edit.setEchoMode(QLineEdit.Password)
+        self.cert_pass_edit.setEchoMode(QLineEdit.EchoMode.Password)
         form_layout.addRow('证书密码', self.cert_pass_edit)
 
         # 时间戳服务器
@@ -87,20 +87,20 @@ class SigningConfigDialog(BaseConfigDialog):
 
         # 苹果应用专用密码
         self.apple_pass_edit = QLineEdit()
-        self.apple_pass_edit.setEchoMode(QLineEdit.Password)
+        self.apple_pass_edit.setEchoMode(QLineEdit.EchoMode.Password)
         form_layout.addRow('苹果应用专用密码', self.apple_pass_edit)
 
         layout.addWidget(form_widget, 1)
 
         # 按钮
         buttons = QDialogButtonBox(
-            QDialogButtonBox.Ok |
-            QDialogButtonBox.Apply |
-            QDialogButtonBox.Cancel
+            QDialogButtonBox.StandardButton.Ok |
+            QDialogButtonBox.StandardButton.Apply |
+            QDialogButtonBox.StandardButton.Cancel
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
-        buttons.button(QDialogButtonBox.Apply).clicked.connect(self.apply_changes)
+        buttons.button(QDialogButtonBox.StandardButton.Apply).clicked.connect(self.apply_changes)
         layout.addWidget(buttons)
 
     def _choose_file(self, line_edit: QLineEdit, title: str, filter: str = "所有文件 (*.*)"):

@@ -1,0 +1,1 @@
+pyinstaller -y -F -w -i ".\app\resource\images\ico.ico" --add-data "D:/workspace/pypack_studio/app/resource/images;app/resource/images" .\main.py
