@@ -10,8 +10,9 @@
 
 ![avatar.jpg](app%2Fresource%2Fimages%2Favatar.jpg)
 
-- 原作者：**RootK1tana**
-- 当前版本：**V3**
+原作者：**RootK1tana**
+
+当前版本：**V3**
 
 </div>
 
